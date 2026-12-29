@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import importlib.util
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -134,7 +135,7 @@ class ModuleTest(unittest.IsolatedAsyncioTestCase):
         self.endpoint(FILE, b"")
         self.peer.call.side_effect = [{"size": len(FILE)}, ACK]
         await self.run_task(len(FILE))
-        self.assertEqual(self.calls()[1], ("fail", AUTH | {"reason": "not-configured"}))
+        self.assertEqual(self.calls()[1], ("fail", AUTH | {"reason": "processor-failed"}))
 
     async def test_wrong_kind_or_oversized_input_rejects_before_opening(self):
         for changes, reason in (
@@ -225,3 +226,13 @@ class ModuleTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FailReasons(unittest.TestCase):
+    def test_every_fail_reason_is_one_core_accepts(self):
+        # Core（processing/context.py）拒绝这五种之外的原因，任务会一直挂到超时。
+        accepted = {"invalid-input", "interrupted", "processor-failed", "input-too-large", "invalid-result"}
+        source = (ROOT / "modules/activity/main.py").read_text(encoding="utf-8")
+        used = set(re.findall(r'call\(\s*"fail",\s*reason="([^"]+)"', source))
+        self.assertTrue(used)
+        self.assertLessEqual(used, accepted)
