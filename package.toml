@@ -1,0 +1,35 @@
+manifest_version = 1
+
+[package]
+namespace = "eupho"
+id = "motion"
+version = "0.1.0"
+# 根 package.toml 自动交付。两个目录递归交付全部文件，包括隐藏文件。
+files = [
+    "launch",
+    "modules/",
+    "vendor/",
+    "pyproject.toml",
+    "uv.lock",
+    ".python-version",
+    "LICENSE",
+]
+
+[[modules]]
+id = "activity"
+name = "运动状态识别"
+description = "把手机上传的运动传感文件识别成步行、骑行、乘车等运动片段。加速度数据会发送到管理员配置的活动识别服务。"
+version = "0.1.0"
+protocol = "1.0"
+pipe = true
+command = ["./launch", "modules/activity/main.py"]
+startup_timeout_ms = 300000
+
+# 输入、输出和格式由 describe 返回。
+[modules.provides]
+"eupho.processor" = ["2.0"]
+
+[[modules.requires]]
+service = "eupho.task_context"
+version = "4.0"
+optional = false

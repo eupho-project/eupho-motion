@@ -1,0 +1,26 @@
+# 构建及本地开发环境
+/dist/
+/build/
+/author/
+/.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.DS_Store
+
+# 管理员私有成品、运行根和实例数据绝不能进模板。
+*-delivery.json
+/staged/
+/runtime/
+/instance/
+/config.toml
+# 兼顾旧实例的三字符配置名，限仓库根目录。
+/???.toml
+/eupho.toml
+.env
+.env.*
+*.log
+*.sqlite*
+*.pem
+*.key

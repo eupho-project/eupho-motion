@@ -1,0 +1,37 @@
+name: Package checks
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.6'
+          enable-cache: false
+      - name: Prepare the pinned test interpreter and processor SDK
+        run: |
+          uv python install 3.14.8
+          UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/test-env" uv sync --locked --group processor --no-install-project
+      - name: Check lock, launcher and module logic offline
+        env:
+          UV_OFFLINE: '1'
+          UV_PYTHON_DOWNLOADS: never
+        run: |
+          set -euo pipefail
+          uv lock --check
+          bash -n launch
+          "$RUNNER_TEMP/test-env/bin/python" -IB -W error -m unittest discover -s tests -v
+          test ! -e .venv
