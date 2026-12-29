@@ -137,6 +137,16 @@ class ModuleTest(unittest.IsolatedAsyncioTestCase):
         await self.run_task(len(FILE))
         self.assertEqual(self.calls()[1], ("fail", AUTH | {"reason": "processor-failed"}))
 
+    async def test_unconfigured_module_still_rejects_files_it_cannot_use(self):
+        # 文件本身不合格与服务是否配置无关：照常打回，不留一个会被反复重试的失败。
+        self.module.service = None
+        old = motion_file(seconds=12, rate=25)
+        self.endpoint(old, b"")
+        self.peer.call.side_effect = [{"size": len(old)}, ACK]
+        await self.run_task(len(old))
+        method, args = self.calls()[1]
+        self.assertEqual((method, args["reason"]), ("reject", "unsupported-rate"))
+
     async def test_wrong_kind_or_oversized_input_rejects_before_opening(self):
         for changes, reason in (
             ({"type": "audio"}, "invalid-input"),

@@ -327,6 +327,9 @@ def process(data: bytes, source: dict, service) -> list[dict]:
         base = datetime.fromisoformat(source["started_at"]).astimezone(UTC)
     except (TypeError, ValueError):
         raise _invalid() from None
+    if runs and service is None:
+        # 不合法的文件在上面已经打回；只有确实要识别时才需要服务。
+        raise RuntimeError("recognition service is not configured")
     records = []
     for run in runs:
         model, results = service.timeline(run)

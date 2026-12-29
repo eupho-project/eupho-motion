@@ -122,11 +122,6 @@ class Module:
                     # 未发过终态；只通过原绑定报告读取失败。
                     await call("fail", reason="interrupted")
                     return
-                if self.service is None:
-                    # 管理员还没配置识别服务：不打回（打回是终态），报失败以便配置后重试。
-                    # Core 只接受固定的几种失败原因，没有「未配置」这一项。
-                    await call("fail", reason="processor-failed")
-                    return
                 try:
                     # 识别会联网，放到线程里，不阻塞控制帧。
                     records = await asyncio.to_thread(
@@ -135,6 +130,8 @@ class Module:
                 except Rejected:
                     raise
                 except Exception:  # noqa: BLE001
+                    # 包括还没配置识别服务：报失败以便配置后重试，不打回（打回是终态）。
+                    # Core 只接受固定的几种失败原因，没有「未配置」这一项。
                     await call("fail", reason="processor-failed")
                     return
             except Rejected as exc:
